@@ -12,10 +12,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#f3f2ee",
+        "backgroundColor": "#c9a46a",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundImage": "./assets/android-icon-background.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "tw.yiyao.app"
@@ -24,7 +23,20 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-painting.png",
+          "imageWidth": 300,
+          "resizeMode": "contain",
+          "backgroundColor": "#f3f2ee",
+          "dark": {
+            "image": "./assets/splash-painting.png",
+            "backgroundColor": "#141515"
+          }
+        }
+      ]
     ],
     "scheme": "yiyao"
   }
