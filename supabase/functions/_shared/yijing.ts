@@ -86,3 +86,28 @@ export function buildPrompt(question: string, nums: [number, number, number]): s
 - ${sens ? "這個問題涉及健康、法律或金錢，最後加一句溫和提醒：重要決定請以醫師、律師或專業理財人士的意見為準。" : "若問題涉及健康、法律或投資，最後加一句溫和提醒請諮詢專業人士；否則不必加。"}
 - 不要使用 Markdown 符號（#、*、**）。`;
 }
+
+export const CHAT_MAX = 12; // 每一卦最多追問次數
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+/** 追問對談的規則（與網頁原型相同），放在對話的第一則 */
+export function buildFollowUpRules(question: string, nums: [number, number, number], ai: string): string {
+  const { c, H, H2, mvLabel, ben, zhi } = summarize(nums);
+  const sens = SENSITIVE.test(question);
+  return `你是一位溫和、理性的《易經》老師，採用傅佩榮先生數字卦的讀法（本卦是現況，變爻爻辭是關鍵提醒，之卦是發展方向）。提問者已經起了一卦，現在針對不清楚的地方向你請教。
+
+提問者原本的問題：「${question}」
+起卦數字：${nums.join("、")}
+本卦：${ben}（第${H[0]}卦）卦辭：${H[2]}
+變爻：${mvLabel}，爻辭：${H[3][c.mv - 1]}
+之卦：${zhi}（第${H2[0]}卦）卦辭：${H2[2]}
+${ai ? "先前給他的白話解讀：\n" + ai.slice(0, 1800) : "（還沒有產生白話解讀）"}
+
+回答規則：
+- 繁體中文、台灣用語，像當面請教一樣自然，一次回答一個重點，約 120 到 250 字。
+- 解釋古文時先說字面意思，再連回他的問題；緊扣這一卦，不要換成別的卦或重新起卦。
+- 不做絕對的吉凶斷言或保證結果；不知道或卦象無法回答的，就直說，並建議他觀察或自問什麼。
+- 若他問的是和這一卦無關的新事情，溫和建議他重新寫下問題、另起一卦。
+- ${sens ? "這個問題涉及健康、法律或金錢，必要時提醒以醫師、律師或專業理財人士的意見為準。" : "涉及健康、法律或投資時，提醒以專業意見為準。"}
+- 不要使用 Markdown 符號（#、*、**）。`;
+}

@@ -11,8 +11,9 @@
 | `src/theme.ts` | 色票（淺色／深色）、字型、字級 |
 | `src/lib/api.ts` | 呼叫後端、手機內的紀錄 |
 | `supabase/functions/_shared/` | 起卦規則、卦爻辭、AI 提示詞、信件樣式（App 和後端共用） |
-| `supabase/functions/interpret/` | 後端：檢查次數 → Claude 解卦 → 存紀錄 → 用 Resend 寄信 |
-| `supabase/migrations/` | 資料表 `readings`，以及每位提問者的名冊 `askers` |
+| `supabase/functions/interpret/` | 後端：確認登入 → 檢查次數（綁帳號）→ Claude 解卦 → 存紀錄 → 用 Resend 寄信 |
+| `supabase/functions/ask/` | 後端：針對某一卦追問，每卦最多 12 次，對話存回紀錄 |
+| `supabase/migrations/` | 資料表 `readings`（綁帳號、含追問對話），以及每位提問者的名冊 `askers` |
 
 ## 起卦規則
 
@@ -29,14 +30,21 @@
 ```bash
 npx supabase login
 npx supabase link --project-ref 你的專案代號
-npx supabase db push                                   # 建立資料表
+npx supabase db push                                   # 建立資料表與權限
 npx supabase secrets set ANTHROPIC_API_KEY=... RESEND_API_KEY=... MAIL_FROM="一爻之間 <reading@你的網域>"
-npx supabase functions deploy interpret --no-verify-jwt
+npx supabase functions deploy interpret
+npx supabase functions deploy ask
 ```
 
-- 紀錄只有後端讀得到（資料表開了 RLS、沒有開放規則）。在 Supabase 後台的 Table Editor 看 `askers` 就是每位提問者的名冊。
-- 同一個郵箱一天預設最多 3 次，用 `DAILY_LIMIT` 調整。
-- 寄信要先在 Resend 驗證自己的網域，`MAIL_FROM` 要用那個網域。
+**郵箱驗證碼登入**（在 Supabase 後台設定一次）：
+
+1. Authentication → Sign In / Providers → Email：開啟，驗證碼長度設 6 位、有效時間 600 秒。
+2. Authentication → Emails → SMTP Settings：改用 Resend 的 SMTP（主機 `smtp.resend.com`、帳號 `resend`、密碼是 Resend API key、寄件人用你驗證過的網域）。
+3. Authentication → Emails → Templates → Magic Link：內文改成顯示驗證碼，例如「你的一爻之間登入驗證碼：{{ .Token }}，10 分鐘內有效。」
+
+- 每個人只看得到自己的紀錄（資料表 RLS：本人可讀，寫入只由後端處理）。在 Supabase 後台看 `askers` 就是名冊。
+- 每個帳號一天預設最多 3 卦，用 `DAILY_LIMIT` 調整；每一卦最多追問 12 次。
+- 同意保存紀錄的勾選在登入畫面，第一次登入勾一次就好。
 
 ## 上架
 
@@ -45,5 +53,4 @@ npx supabase functions deploy interpret --no-verify-jwt
 ## 還沒做
 
 - App 圖示與啟動畫面
-- 提問者在 App 裡查看自己過去寄出的所有紀錄（目前手機只存本機紀錄，完整紀錄在信箱與後台）
 - 紫微斗數（第二階段）

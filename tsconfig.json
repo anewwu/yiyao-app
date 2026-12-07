@@ -5,5 +5,9 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["supabase/functions/interpret"]
+  "exclude": [
+    "supabase/functions/interpret",
+    "supabase/functions/ask",
+    "supabase/functions/_shared/http.ts"
+  ]
 }
