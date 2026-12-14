@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>一爻之間</title>
-<meta name="description" content="傅佩榮數字卦：寫下問題、挑三個數字，得出本卦、變爻與之卦。">
+<meta name="description" content="傅佩榮數字卦：寫下問題、挑三個數字，得出本卦、變爻與之卦，並以白話解讀。">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141515" media="(prefers-color-scheme: dark)">
@@ -221,12 +221,18 @@ footer .mono{font-family:var(--mono)}
   footer{grid-template-columns:minmax(0,1fr)}
 }
 </style>
-<style>.wrap{position:relative;z-index:1}
-
+<style>
+.wrap{position:relative;z-index:1}
 .bgart{position:fixed;left:0;right:0;bottom:0;height:42vh;z-index:0;pointer-events:none;
   background:url(bg-b.jpg) center bottom/cover no-repeat;opacity:.22;
   -webkit-mask-image:linear-gradient(to top,#000 0,#000 30%,transparent 100%);mask-image:linear-gradient(to top,#000 0,#000 30%,transparent 100%)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .bgart{opacity:.18;filter:brightness(.7)}}
+.contact input#code{height:48px;padding:0 16px;font-family:var(--mono);font-size:var(--t-l);letter-spacing:.5em;max-width:240px}
+.acct{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:var(--t-s);color:var(--ink-2);margin:0 0 0;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.acct b{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.linkbtn{font:inherit;font-size:var(--t-s);background:none;border:0;padding:4px 0;color:var(--ink-2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:hover{color:var(--accent)}
+.linkbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -240,6 +246,30 @@ footer .mono{font-family:var(--mono)}
     </div>
     <div class="seal" aria-hidden="true"><span>一</span><span>爻</span><span>之</span><span>間</span></div>
   </header>
+
+  <section class="step" id="login" hidden>
+    <h2 class="step-h"><span class="no">00</span><span class="tt">用郵箱登入</span><span class="meta">驗證碼</span></h2>
+    <p class="lead">登入後，每一卦都會存在你的帳號，並寄到你的信箱。</p>
+    <p class="hint">不用設密碼。我們會寄 6 位數驗證碼到你的郵箱。</p>
+    <div class="field contact" id="emailBox">
+      <label for="email" class="flabel">你的郵箱<span>必填</span></label>
+      <input id="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="name@example.com">
+      <label class="consent" id="consentRow"><input id="consent" type="checkbox"><span>我同意保存我的提問、卦象與郵箱，作為我的個人紀錄，並以郵件寄給我。</span></label>
+    </div>
+    <div class="field contact" id="codeBox" hidden>
+      <label for="code" class="flabel">驗證碼<span id="codeTo"></span></label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    </div>
+    <p class="err" id="loginErr" hidden></p>
+    <div class="actions">
+      <button class="btn" type="button" id="sendBtn">寄驗證碼</button>
+      <button class="btn" type="button" id="verifyBtn" hidden>登入</button>
+      <button class="btn line" type="button" id="resendBtn" hidden>重寄驗證碼</button>
+      <button class="btn line" type="button" id="backBtn" hidden>換一個郵箱</button>
+    </div>
+  </section>
+
+  <p class="acct" id="acct" hidden><span>已登入　<b id="acctEmail"></b></span><button class="linkbtn" type="button" id="logout">登出</button></p>
 
   <form id="form" novalidate>
     <section class="step">
@@ -269,7 +299,7 @@ footer .mono{font-family:var(--mono)}
   <details id="histBox">
     <summary><span class="tt">過去的卜問</span><span class="c" id="histCount"></span></summary>
     <ul class="hist" id="hist"></ul>
-    <p class="muted" id="histEmpty" style="margin-top:16px">還沒有紀錄。起卦後會自動存在這台裝置裡，不會上傳。</p>
+    <p class="muted" id="histEmpty" style="margin-top:16px">還沒有紀錄。起卦後會存在你的帳號裡。</p>
     <div class="hist-foot"><button class="btn line" type="button" id="clearHist" hidden>清除紀錄</button><span class="muted" id="clearAsk" hidden>再按一次確認清除</span></div>
   </details>
 
@@ -371,8 +401,8 @@ function render(r, opts={}){
     <div class="asked">
       <div class="lbl">所問${opts.example?'<span class="ex">範例</span>':""}</div>
       <p>${esc(r.q)}</p>
-      <div class="m">${r.email?esc(r.email)+"　":""}${r.nums.map(n=>String(n).padStart(3,"0")).join(" / ")}　${ds}</div>
-      ${(opts.example||opts.fromHist)?"":'<div class="saved">已存在這台裝置</div>'}
+      <div class="m">${r.nums.map(n=>String(n).padStart(3,"0")).join(" / ")}　${ds}</div>
+      ${(opts.example||opts.fromHist)?"":'<div class="saved" id="savedNote"></div>'}
     </div>
     <div class="pair">
       <div class="hex main">
@@ -389,6 +419,16 @@ function render(r, opts={}){
         <div class="hmeta">第 ${H2[0]} 卦</div>
       </div>
     </div>
+    <div class="ai">
+      <h2 class="step-h"><span class="no">03</span><span class="tt">這一卦在說什麼</span><span class="meta">AI 白話分析</span></h2>
+      ${sens?'<p class="care">你的問題可能和健康、法律或金錢有關。卦象能幫你整理心情與思路，但做決定前，請一定諮詢醫師、律師或理財專業人士。</p>':""}
+      <div class="ai-out" id="aiOut"></div>
+      <div class="actions">
+        <button class="btn line" type="button" id="aiBtn" ${r.ai||opts.example?"hidden":""}>請 AI 分析這一卦</button>
+        <button class="btn line" type="button" id="aiStop" hidden>停止</button>
+        <span class="muted" id="aiNote"></span>
+      </div>
+    </div>
     <h3 class="orig">原文對照</h3>
     <dl class="texts">
       <div class="tx"><dt><b>本卦卦辭</b>${esc(H[1])}・現況</dt><dd>${esc(H[2])}</dd></div>
@@ -396,15 +436,109 @@ function render(r, opts={}){
       <div class="tx"><dt><b>之卦卦辭</b>${esc(H2[1])}・走向</dt><dd>${esc(H2[2])}</dd></div>
     </dl>
     <p class="how"><b>讀法</b>　本卦是現在的處境，變爻是這件事的關鍵提醒，之卦是順著變化可能的走向。先讀變爻，再看前後兩卦。</p>
-`;
+    <div class="chat">
+      <h2 class="step-h"><span class="no">04</span><span class="tt">還有不清楚的？</span><span class="meta">追問・對談</span></h2>
+      <p class="hint">哪一句看不懂、想知道接下來怎麼做，都可以繼續問。回答會根據這一卦和你的問題。</p>
+      <ul class="thread" id="thread"></ul>
+      <div class="chips" id="chips">
+        <button class="chip" type="button">變爻這句話是什麼意思？</button>
+        <button class="chip" type="button">之卦對我的問題代表什麼？</button>
+        <button class="chip" type="button">我現在可以先做哪一步？</button>
+      </div>
+      <form class="ask" id="askForm" novalidate>
+        <textarea id="askIn" maxlength="300" rows="1" placeholder="哪裡看不懂，直接問……" aria-label="追問的內容"></textarea>
+        <button class="btn" type="submit" id="askBtn">請教</button>
+      </form>
+      <div class="chat-foot"><button class="btn line" type="button" id="askStop" hidden>停止</button><span class="muted" id="askNote"></span></div>
+    </div>`;
+  $("aiOut").textContent = r.ai || (opts.example ? "這是範例。登入後寫下你的問題、起卦，這裡會出現 AI 的白話分析。" : "");
+  $("aiBtn").onclick = ()=>interpret(r, c, H, H2, mvLabel, sens);
+  r.chat = Array.isArray(r.chat) ? r.chat : [];
+  renderThread(r);
+  const ctx = {r, c, H, H2, mvLabel, sens};
+  $("chips").onclick = e=>{ const b=e.target.closest(".chip"); if(b) followUp(ctx, b.textContent); };
+  $("askForm").onsubmit = e=>{ e.preventDefault(); followUp(ctx, $("askIn").value); };
+  $("askIn").onkeydown = e=>{ if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); followUp(ctx, $("askIn").value); } };
   current = r;
 }
 
+/* ---------- AI ---------- */
+let ctl=null;
+const ERR = {
+  not_granted:"你沒有允許這個頁面使用 Claude，所以無法產生解讀。卦辭與爻辭仍可參考。",
+  sampling_disabled:"這個帳號目前無法使用 AI 解讀。",
+  rate_limited:"使用次數暫時到上限，請稍後再試。",
+  session_expired:"登入已過期，請重新登入 claude.ai 後再試。",
+  refused:"這個問題無法產生解讀，換個方式描述問題再試試。",
+};
+async function interpret(r, c, H, H2, mvLabel, sens){
+  const out=$("aiOut"), btn=$("aiBtn"), stop=$("aiStop"), note=$("aiNote");
+  note.textContent="";
+  if(r.server){ return; }
+  if(!SESSION){ note.textContent="請先登入，才能請 AI 分析。"; $("login").scrollIntoView({behavior:"smooth"}); return; }
+  if(!navigator.onLine){ note.textContent="現在沒有網路，連上網路後再按一次。"; return; }
+  btn.disabled=true; btn.hidden=true; stop.hidden=true;
+  out.classList.add("wait"); out.textContent="正在研墨，細讀這一卦，約需十幾秒……";
+  try{
+    const res = await api("interpret", {question:r.q, nums:r.nums});
+    out.classList.remove("wait"); out.textContent=res.ai;
+    const oldId=r.id;
+    r.ai=res.ai; r.server=true; if(res.id) r.id=res.id; if(res.created_at) r.t=Date.parse(res.created_at); r.chat=[];
+    removeLocal(oldId); persist(r);
+    const sv=$("savedNote"); if(sv) sv.textContent = res.emailed ? "已存到你的帳號，並寄到 "+(SESSION.email||"你的信箱") : "已存到你的帳號";
+  }catch(e){
+    out.classList.remove("wait"); out.textContent="";
+    note.textContent = e.message || "連線中斷了，請再按一次試試。";
+    btn.hidden=false; btn.textContent="請 AI 分析這一卦";
+  }finally{ btn.disabled=false; }
+}
+
+/* ---------- follow-up chat ---------- */
+const CHAT_MAX = 12; // follow-up questions per reading
+function renderThread(r){
+  const ul=$("thread"); ul.innerHTML="";
+  (r.chat||[]).forEach(m=>ul.append(msgEl(m.role, m.content)));
+  $("chips").hidden = (r.chat||[]).length>0;
+}
+function msgEl(role, text){
+  const li=document.createElement("li"); li.className="msg "+(role==="user"?"me":"ai");
+  const who=document.createElement("span"); who.className="who"; who.textContent= role==="user"?"你問":"解卦";
+  const body=document.createElement("div"); body.className="body"; body.textContent=text;
+  li.append(who, body); return li;
+}
+let askCtl=null;
+async function followUp(ctx, raw){
+  const q=(raw||"").trim(); const r=ctx.r; const note=$("askNote");
+  if(!q || askCtl) return;
+  if(!r.server){ note.textContent="等這一卦的 AI 分析完成，就可以追問。"; return; }
+  const asked=(r.chat||[]).filter(m=>m.role==="user").length;
+  if(asked>=CHAT_MAX){ note.textContent=`這一卦已經追問 ${CHAT_MAX} 次了。想問新的事情，建議重新起一卦。`; return; }
+  if(!SESSION){ note.textContent="請先登入。"; return; }
+  const ul=$("thread"); ul.append(msgEl("user", q));
+  const ans=msgEl("assistant","正在翻書，想一想……"); const body=ans.querySelector(".body"); body.classList.add("wait"); ul.append(ans);
+  $("chips").hidden=true; $("askIn").value=""; note.textContent="";
+  askCtl=true; $("askBtn").disabled=true;
+  ans.scrollIntoView({behavior:"smooth",block:"nearest"});
+  try{
+    const res=await api("ask",{reading_id:r.id, question:q});
+    body.classList.remove("wait"); body.textContent=res.answer;
+    r.chat=Array.isArray(res.chat)?res.chat:[...(r.chat||[]),{role:"user",content:q},{role:"assistant",content:res.answer}];
+    if(typeof res.remaining==="number") note.textContent = res.remaining>0 ? `這一卦還可以追問 ${res.remaining} 次。` : "這一卦的追問次數用完了。";
+    persist(r);
+  }catch(e){
+    ans.remove(); ul.lastElementChild && ul.lastElementChild.remove();
+    $("askIn").value=q;
+    note.textContent = e.message || "連線中斷了，請再按一次「請教」。";
+    if(!(r.chat||[]).length) $("chips").hidden=false;
+  }finally{ askCtl=null; $("askBtn").disabled=false; }
+}
+
 /* ---------- history ---------- */
+function removeLocal(id){ saveHist(loadHist().filter(x=>x.id!==id)); }
 function persist(r){
   if(r.example) return;
   const list = loadHist().filter(x=>x.id!==r.id);
-  list.unshift({id:r.id,t:r.t,q:r.q,email:r.email||"",nums:r.nums,ai:r.ai||"",chat:r.chat||[],summary:r.summary});
+  list.unshift({id:r.id,t:r.t,q:r.q,nums:r.nums,ai:r.ai||"",chat:r.chat||[],summary:r.summary,server:!!r.server});
   saveHist(list); renderHist();
 }
 function renderHist(){
@@ -447,15 +581,118 @@ $("form").addEventListener("submit",e=>{
   if(vg && !vagueAck){ $("vague").textContent=vg+" 想改得更具體可以現在修改；確定就這樣問，請再按一次「起卦」。"; $("vague").hidden=false; vagueAck=true; $("q").focus(); return; }
   if(nums.some(n=>!n||+n<=0)){ err.textContent="請填入三個正整數，建議各寫一個三位數。"; err.hidden=false; $("n"+(nums.findIndex(n=>!n||+n<=0)+1)).focus(); return; }
   err.hidden=true; $("vague").hidden=true; vagueAck=false;
-  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),q,nums:nums.map(Number)};
-  render(r); persist(r);
+  if(!SESSION){ err.textContent="請先在上面用郵箱登入，才能起卦。"; err.hidden=false; $("login").scrollIntoView({behavior:"smooth"}); return; }
+  const r={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),q,nums:nums.map(Number),ai:""};
+  render(r);
+  $("aiBtn").click();
   $("reading").scrollIntoView({behavior:"smooth",block:"start"});
 });
 
 
+/* ---------- backend (Supabase) ---------- */
+const SUPA_URL="https://wxirzmxgwhnvfzzotjxk.supabase.co";
+const SUPA_KEY="sb_publishable_a4ebh-g7C_eA-EFgdMfZVg_fmA0GkZA";
+const SESSION_KEY="yiyao-session-v1", CONSENT_KEY="yiyao-consent-v1";
+let SESSION=null;
+try{ SESSION=JSON.parse(localStorage.getItem(SESSION_KEY)||"null"); }catch(e){}
+function saveSession(s){ SESSION=s; try{ s?localStorage.setItem(SESSION_KEY,JSON.stringify(s)):localStorage.removeItem(SESSION_KEY); }catch(e){} }
+function fromAuth(d){ return {access_token:d.access_token, refresh_token:d.refresh_token, expires_at:d.expires_at||Math.floor(Date.now()/1000)+(d.expires_in||3600), email:(d.user&&d.user.email)||(SESSION&&SESSION.email)||""}; }
+async function authFetch(path, body){
+  const r=await fetch(SUPA_URL+"/auth/v1/"+path,{method:"POST",headers:{apikey:SUPA_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){ const e=new Error(d.msg||d.error_description||d.message||"連線失敗"); e.status=r.status; e.code=d.error_code||d.code; throw e; }
+  return d;
+}
+async function token(){
+  if(!SESSION) return null;
+  if(SESSION.expires_at - Date.now()/1000 > 60) return SESSION.access_token;
+  try{ saveSession(fromAuth(await authFetch("token?grant_type=refresh_token",{refresh_token:SESSION.refresh_token}))); return SESSION.access_token; }
+  catch(e){ if(e.status>=400 && e.status<500){ saveSession(null); showAuth(); } throw new Error("登入已過期，請重新登入。"); }
+}
+async function api(fn, body){
+  const t=await token(); if(!t) throw new Error("請先登入。");
+  let r;
+  try{ r=await fetch(SUPA_URL+"/functions/v1/"+fn,{method:"POST",headers:{apikey:SUPA_KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(body)}); }
+  catch(e){ throw new Error("連線中斷了，請確認網路後再試一次。"); }
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401){ saveSession(null); showAuth(); }
+  if(!r.ok) throw new Error(d.message||"出了點問題，請稍後再試。");
+  return d;
+}
+async function loadServerHist(){
+  const t=await token().catch(()=>null); if(!t) return;
+  try{
+    const r=await fetch(SUPA_URL+"/rest/v1/readings?select=id,question,nums,ai,chat,ben,zhi,moving,created_at&order=created_at.desc&limit=40",{headers:{apikey:SUPA_KEY,Authorization:"Bearer "+t}});
+    if(!r.ok) return;
+    const rows=await r.json();
+    saveHist(rows.map(x=>({id:x.id,t:Date.parse(x.created_at),q:x.question,nums:x.nums,ai:x.ai||"",chat:x.chat||[],summary:{ben:x.ben,zhi:x.zhi,mvLabel:x.moving},server:true})));
+    renderHist();
+  }catch(e){}
+}
+
+/* ---------- login UI ---------- */
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+let pendingEmail="", cooldown=0, cdTimer=null;
+function consented(){ try{ return localStorage.getItem(CONSENT_KEY)==="1"; }catch(e){ return false; } }
+function showAuth(){
+  const inn=!!SESSION;
+  $("login").hidden=inn; $("acct").hidden=!inn;
+  if(inn) $("acctEmail").textContent=SESSION.email;
+  $("consentRow").hidden=consented();
+}
+function loginErr(t){ const e=$("loginErr"); e.textContent=t||""; e.hidden=!t; }
+function codeMode(on){
+  $("emailBox").hidden=on; $("codeBox").hidden=!on; $("sendBtn").hidden=on;
+  $("verifyBtn").hidden=!on; $("resendBtn").hidden=!on; $("backBtn").hidden=!on;
+}
+function tick(){
+  const b=$("resendBtn");
+  if(cooldown>0){ b.disabled=true; b.textContent=`重寄驗證碼（${cooldown}）`; cooldown--; cdTimer=setTimeout(tick,1000); }
+  else{ b.disabled=false; b.textContent="重寄驗證碼"; }
+}
+async function sendCode(){
+  const email=(pendingEmail||$("email").value.trim()).toLowerCase();
+  if(!EMAIL_RE.test(email)){ loginErr("請填入正確的郵箱，例如 name@example.com。"); $("email").focus(); return; }
+  if(!consented()){
+    if(!$("consent").checked){ loginErr("請勾選同意，才能保存紀錄並寄給你。"); return; }
+    try{ localStorage.setItem(CONSENT_KEY,"1"); }catch(e){}
+  }
+  loginErr(""); $("sendBtn").disabled=true; $("resendBtn").disabled=true;
+  try{
+    await authFetch("otp",{email, create_user:true});
+    pendingEmail=email; $("codeTo").textContent="已寄到 "+email; codeMode(true); $("code").value=""; $("code").focus();
+    cooldown=60; clearTimeout(cdTimer); tick();
+  }catch(e){
+    loginErr(e.status===429 ? "寄太多次了，請過一分鐘再試。" : "驗證碼沒有寄出去："+e.message);
+    $("resendBtn").disabled=false;
+  }finally{ $("sendBtn").disabled=false; }
+}
+async function verify(){
+  const code=$("code").value.replace(/\D/g,"");
+  if(code.length!==6){ loginErr("請輸入信裡的 6 位數驗證碼。"); $("code").focus(); return; }
+  loginErr(""); $("verifyBtn").disabled=true;
+  try{
+    const d=await authFetch("verify",{type:"email", email:pendingEmail, token:code});
+    saveSession(fromAuth(d)); if(!SESSION.email) SESSION.email=pendingEmail;
+    codeMode(false); pendingEmail=""; showAuth(); loadServerHist();
+  }catch(e){ loginErr("驗證碼不對或已過期，請再確認一次，或重寄一封。"); }
+  finally{ $("verifyBtn").disabled=false; }
+}
+$("sendBtn").onclick=sendCode; $("resendBtn").onclick=sendCode; $("verifyBtn").onclick=verify;
+$("email").addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing){ e.preventDefault(); sendCode(); } });
+$("code").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); verify(); } });
+$("code").addEventListener("input",()=>{ const v=$("code").value.replace(/\D/g,"").slice(0,6); $("code").value=v; if(v.length===6) verify(); });
+$("backBtn").onclick=()=>{ codeMode(false); pendingEmail=""; loginErr(""); $("email").focus(); };
+$("logout").onclick=async()=>{
+  const t=SESSION&&SESSION.access_token;
+  saveSession(null); saveHist([]); renderHist(); showAuth();
+  if(t) fetch(SUPA_URL+"/auth/v1/logout",{method:"POST",headers:{apikey:SUPA_KEY,Authorization:"Bearer "+t}}).catch(()=>{});
+};
+
 /* ---------- start ---------- */
+showAuth(); if(SESSION) loadServerHist();
 preview(); renderHist();
-render({id:"ex",t:Date.now(),q:"這半年該不該換工作？",nums:[123,456,789],example:true},{example:true});
+render({id:"ex",t:Date.now(),q:"這半年該不該換工作？",nums:[123,456,789],ai:"",example:true},{example:true});
 if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 
 </script>
